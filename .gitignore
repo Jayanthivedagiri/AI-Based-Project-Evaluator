@@ -1,0 +1,29 @@
+# MongoDB database files
+data/db/
+data/mongodb/
+data/mongod.log
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded files and generated data
+backend/uploads/
+backend/actual_transcript.json
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Node.js
+node_modules/
+frontend/dist/
+
+# IDE
+.vscode/
+
+# Logs
+*.log
