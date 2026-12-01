@@ -1,29 +1,37 @@
-# MongoDB database files
-data/db/
-data/mongodb/
-data/mongod.log
 
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Uploaded files and generated data
-backend/uploads/
-backend/actual_transcript.json
+# MongoDB database files
+/data/db/
+/data/mongodb/
+/data/mongod.log
+/backend/data/db/
+/backend/data/mongodb/
+/backend/data/mongod.log
 
-# Python
+# Uploaded files and generated data
+/backend/uploads/
+/backend/actual_transcript.json
+
+# Python cache files
 __pycache__/
 *.py[cod]
 venv/
 .venv/
 
-# Node.js
+# Node.js dependencies and build files
 node_modules/
-frontend/dist/
+/frontend/dist/
 
-# IDE
+# IDE settings
 .vscode/
 
 # Logs
 *.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
