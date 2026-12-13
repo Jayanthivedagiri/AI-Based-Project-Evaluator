@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     UPLOAD_DIR: str = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "uploads"))
+    PRIVATE_UPLOAD_DIR: str = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "private_uploads"))
     GEMINI_API_KEY: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None
     OLLAMA_HOST: str = "http://localhost:11434"
@@ -49,3 +50,4 @@ class Settings(BaseSettings):
 
 settings = Settings()
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+os.makedirs(settings.PRIVATE_UPLOAD_DIR, exist_ok=True)
