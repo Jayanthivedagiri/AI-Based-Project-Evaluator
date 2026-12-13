@@ -81,32 +81,97 @@ def require_role(allowed_roles: list[str]):
         return current_user
     return role_checker
 
-async def verify_project_access(project_id: str, current_user: dict, write_access: bool = False) -> dict:
+
+async def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
+    """Dedicated dependency ensuring only administrators can perform the action."""
+    user_role = normalize_role(current_user.get("role", ""))
+    if user_role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only administrators can permanently delete projects.",
+        )
+    return current_user
+
+
+async def verify_project_access(
+    project_id: str,
+    current_user: dict,
+    write_access: bool = False
+) -> dict:
     """
-    Verifies that the project exists and the current user has authorization to access/modify it.
-    - If user is student: must be the project creator or assigned student (by user_id, student.email, or student.register_number).
-    - If write_access is required (e.g., delete/update project or files): non-creator students are blocked.
+    Verify project access.
+
+    Students: Access only their own projects.
+    Mentors: Access only projects assigned to them.
+    Admins: Can access all existing projects.
+
+    The write_access parameter is retained for compatibility
+    with existing API routes. Individual routes enforce
+    their action-specific permissions.
     """
+
     db = get_database()
+
     try:
         oid = ObjectId(project_id)
     except Exception:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid project ID format")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid project ID format"
+        )
 
     proj = await db.projects.find_one({"_id": oid})
+
     if not proj:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
 
-    user_role = current_user.get("role")
+    user_role = normalize_role(current_user.get("role"))
+    user_id = str(
+        current_user.get("_id")
+        or current_user.get("id")
+        or ""
+    ).strip()
+
+    # Administrators can access all existing projects.
+    if user_role == "admin":
+        return proj
+
+    # Students can access only their own projects.
     if user_role == "student":
-        user_id = str(current_user["_id"])
-        proj_user_id = str(proj.get("user_id") or "")
+        project_owner_id = str(
+            proj.get("user_id") or ""
+        ).strip()
 
-        if proj_user_id != user_id:
+        if not user_id or project_owner_id != user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied: You are not authorized to access another student's project or records."
             )
 
-    return proj
+        return proj
 
+    # Mentors/evaluators can access only their assigned projects.
+    if user_role == "evaluator":
+        assigned_mentor_id = str(
+            proj.get("assigned_mentor_id")
+            or proj.get("mentor_id")
+            or proj.get("evaluator_id")
+            or ""
+        ).strip()
+
+        if not user_id or user_id != assigned_mentor_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: You are not the assigned mentor for this project."
+            )
+
+        return proj
+
+    # Unknown roles are not permitted.
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied: Your role is not authorized to access this project."
+    )
