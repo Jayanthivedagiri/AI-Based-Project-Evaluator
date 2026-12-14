@@ -14,6 +14,7 @@
 
 # Uploaded files and generated data
 /backend/uploads/
+/backend/private_uploads/
 /backend/actual_transcript.json
 
 # Python cache files
