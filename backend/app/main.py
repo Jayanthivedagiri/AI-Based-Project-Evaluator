@@ -48,7 +48,22 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Middleware configuration
+BLOCKED_PUBLIC_AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".ogg", ".aac", ".webm"}
+
+
+@app.middleware("http")
+async def block_public_audio_uploads(request: Request, call_next):
+    if request.method in ("GET", "HEAD"):
+        path_lower = request.url.path.lower()
+        if path_lower.startswith("/uploads/") and os.path.splitext(path_lower)[1] in BLOCKED_PUBLIC_AUDIO_EXTS:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Direct unauthenticated access to audio files is disabled."},
+            )
+    return await call_next(request)
+
+
+# CORS Middleware configuration (registered after http middleware so CORS headers apply to 403 responses too)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], # In development allow all origins including localhost:5173
